@@ -1,7 +1,13 @@
 {
-  "name": "hono",
+  "name": "email-service",
   "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js"
+  },
   "dependencies": {
+    "@hono/node-server": "^2.1.4",
     "hono": "^5.0.0"
   },
   "devDependencies": {
