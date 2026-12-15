@@ -1,1 +1,7 @@
 @import '@pxlkit/ui-kit-vue/styles.css';
+
+@layer base {
+  body {
+    @apply bg-retro-bg text-retro-text;
+  }
+}

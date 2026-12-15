@@ -1,0 +1,1 @@
+ALTER TABLE "shows"."listings" ALTER COLUMN "flyer_url" DROP NOT NULL;
