@@ -1,5 +1,10 @@
 import type { Show, ShowDetails, ShowLikeStatus } from '../types/show'
 
+const apiBaseUrl = (
+  import.meta.env.VITE_SHOWS_API_BASE_URL?.trim() ||
+  (import.meta.env.PROD ? 'https://api.flhcshows.com' : '/api')
+).replace(/\/+$/, '')
+
 export class ShowsApiError extends Error {
   constructor(
     message: string,
@@ -12,7 +17,7 @@ export class ShowsApiError extends Error {
 async function request<T>(path = '', options?: RequestInit): Promise<T> {
   let response: Response
   try {
-    response = await fetch(`/api/shows${path}`, { credentials: 'same-origin', ...options })
+    response = await fetch(`${apiBaseUrl}/shows${path}`, { credentials: 'include', ...options })
   } catch {
     throw new ShowsApiError('Could not reach the shows service. Please try again.')
   }

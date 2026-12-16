@@ -174,3 +174,49 @@ test("malformed visitor cookies are replaced and HTTPS visitor cookies are secur
 	const { shows } = await response.json();
 	assert.equal(shows[0].liked, false);
 });
+
+test("production frontend origins can list and like shows with the same visitor cookie", async () => {
+	for (const origin of ["https://flhcshows.com", "https://www.flhcshows.com"]) {
+		const { app } = setup();
+		const first = await app.request("https://api.flhcshows.com/shows", { headers: { Origin: origin } });
+		assert.equal(first.status, 200);
+		assert.equal(first.headers.get("Access-Control-Allow-Origin"), origin);
+		assert.equal(first.headers.get("Access-Control-Allow-Credentials"), "true");
+		assert.match(first.headers.get("Vary")!, /Origin/);
+		assert.match(first.headers.get("Set-Cookie")!, /Secure/);
+		const cookie = first.headers.get("Set-Cookie")!.split(";")[0]!;
+		const headers = { Origin: origin, Cookie: cookie };
+		const liked = await app.request("https://api.flhcshows.com/shows/42/like", { method: "PUT", headers });
+		assert.equal(liked.status, 200);
+		assert.equal(liked.headers.get("Access-Control-Allow-Origin"), origin);
+		assert.equal((await liked.json()).show.liked, true);
+		const reloaded = await app.request("https://api.flhcshows.com/shows", { headers });
+		assert.equal((await reloaded.json()).shows[0].liked, true);
+	}
+});
+
+test("CORS preflights allow submissions and likes only for the production frontend origins", async () => {
+	const unexpected = async () => { throw new Error("Preflights must not call the database"); };
+	const { app } = setup({ list: unexpected, create: unexpected, setLike: unexpected });
+	for (const origin of ["https://flhcshows.com", "https://www.flhcshows.com"]) {
+		for (const method of ["POST", "PUT", "DELETE"]) {
+			const response = await app.request("https://api.flhcshows.com/shows", {
+				method: "OPTIONS",
+				headers: { Origin: origin, "Access-Control-Request-Method": method, "Access-Control-Request-Headers": "content-type" },
+			});
+			assert.equal(response.status, 204);
+			assert.equal(response.headers.get("Access-Control-Allow-Origin"), origin);
+			assert.equal(response.headers.get("Access-Control-Allow-Credentials"), "true");
+			assert.ok(response.headers.get("Access-Control-Allow-Methods")!.split(",").includes(method));
+			assert.equal(response.headers.get("Access-Control-Allow-Headers")!.toLowerCase(), "content-type");
+			assert.equal(response.headers.get("Set-Cookie"), null);
+		}
+	}
+	for (const origin of ["https://unrelated.example", "https://flhcshows.com.unrelated.example", "null"]) {
+		const response = await app.request("https://api.flhcshows.com/shows", {
+			method: "OPTIONS",
+			headers: { Origin: origin, "Access-Control-Request-Method": "POST" },
+		});
+		assert.equal(response.headers.get("Access-Control-Allow-Origin"), null);
+	}
+});

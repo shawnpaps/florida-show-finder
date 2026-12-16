@@ -2,11 +2,19 @@ import { randomUUID } from "node:crypto";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { getCookie, setCookie } from "hono/cookie";
+import { cors } from "hono/cors";
 import { createShow, listShows, setShowLike, type ShowsStore } from "./db/shows.js";
 import { validateShow } from "./validation/show.js";
 
 export function createApp(store: ShowsStore = { list: listShows, create: createShow, setLike: setShowLike }) {
 	const app = new Hono<{ Variables: { visitorId: string } }>();
+
+	app.use("*", cors({
+		origin: ["https://flhcshows.com", "https://www.flhcshows.com"],
+		allowMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+		allowHeaders: ["Content-Type"],
+		credentials: true,
+	}));
 
 	app.use("*", async (c, next) => {
 		let visitorId = getCookie(c, "shows_visitor");

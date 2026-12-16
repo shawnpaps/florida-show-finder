@@ -47,7 +47,7 @@ Commit migration SQL and snapshots together. Kit's migration history is stored i
 
 `PUT /shows/:id/like` likes a published show; `DELETE /shows/:id/like` removes that browser's like. Both return `{ show: { id, likeCount, liked } }`. Repeating either request is idempotent. Invalid IDs return 400; missing or unpublished shows return 404.
 
-The service issues a random `shows_visitor` cookie with `HttpOnly`, `SameSite=Lax`, and a one-year lifetime. The cookie is marked `Secure` for HTTPS (including an HTTPS `X-Forwarded-Proto` from the reverse proxy). Browser requests use the same-origin `/api` proxy. Responses are marked `Cache-Control: no-store` because liked state is visitor-specific.
+The service issues a random `shows_visitor` cookie with `HttpOnly`, `SameSite=Lax`, and a one-year lifetime. The cookie is marked `Secure` for HTTPS (including an HTTPS `X-Forwarded-Proto` from the reverse proxy). Browser requests use the same-origin `/api` proxy locally. Production browsers call `https://api.flhcshows.com` with credentials included; CORS allows `https://flhcshows.com` and `https://www.flhcshows.com`, which share the cookie's site with the API. Responses are marked `Cache-Control: no-store` because liked state is visitor-specific.
 
 `shows.listing_likes` stores one active like per listing/visitor pair, enforced by its composite primary key. Totals are counted from those rows, rather than maintaining a separate counter that can drift. Like/unlike transactions lock the listing row to serialize concurrent changes, and deleting a listing cascades to its likes. The seed command preserves likes on matching listings.
 
@@ -57,7 +57,7 @@ This is anonymous browser tracking, not an account-based unique-person count: an
 
 `POST /shows` accepts the modal fields as JSON, trims text and band names, validates required fields, calendar dates, and HTTP(S) flyer URLs when supplied, and publishes the new listing immediately. Supporting bands may be omitted or empty. The flyer URL is optional; omitted, null, empty, or whitespace-only values are stored and returned as `null`. IDs and publication timestamps are server-controlled. Success returns HTTP 201 with `{ show: {...} }`. Invalid JSON returns 400, invalid fields return 422 with `{ error, fieldErrors }`, unsupported content types return 415, and bodies over 64 KB return 413. Database failures return a generic JSON error with 503.
 
-The frontend fetches `/api/shows` through Vite's development proxy to this service on port 3000. Its modal waits for a successful save before clearing the form, retains drafts on errors, and refreshes the list after submission. In production, configure the web reverse proxy to forward `/api/*` to this service and strip `/api` from the path.
+The frontend fetches `/api/shows` through Vite's development proxy to this service on port 3000. Its modal waits for a successful save before clearing the form, retains drafts on errors, and refreshes the list after submission. Production builds call `https://api.flhcshows.com/shows` directly, with CORS preflights handled before the visitor-cookie middleware and routes.
 
 ## Seed the supplied shows
 

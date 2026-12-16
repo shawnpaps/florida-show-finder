@@ -26,7 +26,11 @@ cd frontend
 pnpm dev
 ```
 
-Vite forwards `/api/shows` to `http://127.0.0.1:3000/shows`, so browser requests stay on the frontend origin. Database credentials belong only in the backend's `.env`. A production deployment needs the same `/api/*` reverse-proxy route to the shows service with the `/api` prefix removed; the Vite development proxy is not included in the static build.
+During local development, Vite forwards `/api/shows` to `http://127.0.0.1:3000/shows`, so browser requests stay on the frontend origin. Database credentials belong only in the backend's `.env`.
+
+Production builds call `https://api.flhcshows.com/shows` directly. Requests include the backend's visitor cookie so likes remain remembered across refreshes. The shows service allows credentialed requests from `https://flhcshows.com` and `https://www.flhcshows.com`; deploy its CORS configuration along with the frontend change.
+
+Set the optional `VITE_SHOWS_API_BASE_URL` in the frontend build environment to override the backend base URL (see `.env.example`). It is public configuration embedded by Vite at build time and must not contain credentials. Leave it unset to keep the defaults above; copying the example locally will point development at the production API. A different frontend origin also needs to be allowed by the backend's CORS configuration.
 
 This template should help get you started developing with Vue 3 in Vite.
 
