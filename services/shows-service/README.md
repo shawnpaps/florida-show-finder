@@ -82,6 +82,14 @@ pnpm build
 pnpm start
 ```
 
+### Vercel
+
+Set the Vercel project root directory to `services/shows-service` and select the Hono framework preset. Use `pnpm build` as the build command and leave the output directory at the framework default. Vercel detects `src/app.ts`, which exports the Hono app; `src/index.ts` remains the standalone Node server.
+
+Configure the PostgreSQL variables from `.env.example` in the project's Vercel environment settings. Local `.env` files are ignored by Git and are not deployed.
+
+The explicit `typeRoots` in `tsconfig.json` keeps Node type resolution relative to this service when Vercel's TypeScript 7 compiler creates a temporary config outside the project directory.
+
 ## Drizzle agent tooling
 
 Project-local `drizzle-orm` and `drizzle-kit` are pinned to `1.0.0-rc.6`. The bundled skill lives in `.agents/skills/drizzle/`, and the Codex MCP entry is in `.codex/config.toml`.
