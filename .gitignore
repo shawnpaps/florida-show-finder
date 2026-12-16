@@ -1,0 +1,4 @@
+# Keep environment files private in every directory.
+.env
+.env.*
+!.env.example
