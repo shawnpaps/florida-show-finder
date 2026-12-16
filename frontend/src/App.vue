@@ -63,7 +63,7 @@ function likeChanged(status: ShowLikeStatus) {
       <header class="flex flex-wrap items-center justify-between gap-4">
         <PixelSectionHeader
           title="Florida Hardcore Shows"
-          description="Social Media Sucks for Shows. Post them here. "
+          description="A forum designed to help you find local shows easier. "
         />
         <div class="flex flex-wrap items-center gap-4">
           <ThemeToggle />
