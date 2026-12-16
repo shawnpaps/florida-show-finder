@@ -1,5 +1,33 @@
 # ./
 
+## Shows backend
+
+The board loads published upcoming shows from PostgreSQL and submits the post-show modal through the shows service. Submissions publish immediately. The form closes and clears only after a successful save; failures preserve the draft and allow a retry.
+
+Flyer URLs are optional. Leave the field blank for a show without a flyer; its card still displays the lineup, date, location, and likes.
+
+Show cards use Pxlkit's `PixelCard`, `PixelCardBody`, `PixelCardFooter`, badges, and buttons. Each card has the same flyer, details, and footer heights. Flyers can be opened at full size, while missing or failed images use an equally sized date fallback. Long titles use two lines with the full text available on hover. Long lineups start with three bands and expand inside a scrollable area without resizing the card. The grid uses one, two, or three equal-width columns according to viewport width and scrolls with the page.
+
+Dark mode is the default, independent of the OS preference. The header's Pxlkit “Light mode” switch uses `useDarkMode()` to save the choice in `localStorage` under `pxlkit:dark-mode`. A small bootstrap in `index.html` applies the saved palette before Vue mounts. Theme switching still works in memory when storage is blocked.
+
+Each show displays its persisted like count beside the pixel heart. Clicking the heart likes or unlikes it for the current browser. Requests are disabled while saving, errors retain the previous count/state, and the backend's anonymous cookie remembers likes after a refresh. The footer promotes Tourpass with “Find your scene on Tourpass” and links to `https://tourpass-app.com`.
+
+Configure the backend's direct PostgreSQL connection to `2.25.88.113:32769` as described in [the shows service README](../services/shows-service/README.md). From the repository root, run the backend in one terminal:
+
+```sh
+cd services/shows-service
+pnpm dev
+```
+
+Run the frontend in a second terminal:
+
+```sh
+cd frontend
+pnpm dev
+```
+
+Vite forwards `/api/shows` to `http://127.0.0.1:3000/shows`, so browser requests stay on the frontend origin. Database credentials belong only in the backend's `.env`. A production deployment needs the same `/api/*` reverse-proxy route to the shows service with the `/api` prefix removed; the Vite development proxy is not included in the static build.
+
 This template should help get you started developing with Vue 3 in Vite.
 
 ## Recommended IDE Setup

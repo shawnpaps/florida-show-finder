@@ -1,0 +1,38 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a51c4a65-aac0-4fc4-9398-e597177e3f61",
+  "prevIds": [
+    "659ee092-a9a5-4ab3-b88a-b3d4eda10e07"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "shows",
+        "listings",
+        "flyer_url"
+      ],
+      "writes": [
+        "s|colprop|shows.listings.flyer_url.notNull"
+      ],
+      "reads": [
+        "n|tbl|shows.listings",
+        "n|sch|shows",
+        "n|col|shows.listings.flyer_url"
+      ],
+      "sqlHash": "07561117c5848e01"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"shows\",\"listings\",\"flyer_url\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

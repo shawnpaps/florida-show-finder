@@ -1,0 +1,146 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "659ee092-a9a5-4ab3-b88a-b3d4eda10e07",
+  "prevIds": [
+    "fc8d0a80-7eca-43cf-8ae1-8d2192d11550"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "shows",
+        "listing_likes"
+      ],
+      "writes": [
+        "s|tbl|shows.listing_likes",
+        "n|tbl|shows.listing_likes",
+        "e|tbl|shows.listing_likes",
+        "n|rel|shows.listing_likes",
+        "n|type|shows.listing_likes",
+        "n|rel|shows.listing_likes_pkey"
+      ],
+      "reads": [
+        "n|sch|shows"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "shows",
+        "listing_likes"
+      ],
+      "writes": [
+        "s|fk|shows.listing_likes.listing_likes_listing_id_listings_id_fkey",
+        "n|fk|shows.listing_likes.listing_likes_listing_id_listings_id_fkey",
+        "e|fk|shows.listing_likes.listing_likes_listing_id_listings_id_fkey",
+        "n|con|shows.listing_likes.listing_likes_listing_id_listings_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|shows.listing_likes",
+        "n|sch|shows",
+        "n|tbl|shows.listings",
+        "n|sch|shows",
+        "n|col|shows.listing_likes.listing_id",
+        "n|col|shows.listings.id",
+        "e|uniqueness|shows.listings.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "shows",
+        "name": "listing_likes",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "shows",
+        "table": "listing_likes",
+        "name": "listing_id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "shows",
+        "table": "listing_likes",
+        "name": "visitor_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "shows",
+        "table": "listing_likes",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "shows",
+        "table": "listing_likes",
+        "name": "listing_likes_listing_id_listings_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "listing_id"
+        ],
+        "schemaTo": "shows",
+        "tableTo": "listings",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "shows",
+        "table": "listing_likes",
+        "name": "listing_likes_pkey",
+        "columns": [
+          "listing_id",
+          "visitor_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

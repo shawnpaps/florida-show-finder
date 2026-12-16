@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { nextTick, reactive, ref, useId, watch } from 'vue'
+import { computed, nextTick, reactive, ref, useId, watch } from 'vue'
 import { PixelButton, PixelInput, PixelModal } from '@pxlkit/ui-kit-vue'
-import type { ShowDetails } from '../types/show'
+import { createShow, ShowsApiError } from '../api/shows'
+import type { Show, ShowDetails } from '../types/show'
 
 const open = defineModel<boolean>('open', { required: true })
-const emit = defineEmits<{ submit: [show: ShowDetails] }>()
+const emit = defineEmits<{ submit: [show: Show] }>()
 const formId = `post-show-${useId()}`
 const form = ref<HTMLFormElement | null>(null)
 const emptyDetails = (): ShowDetails => ({
@@ -19,11 +20,21 @@ const emptyDetails = (): ShowDetails => ({
 const details = reactive(emptyDetails())
 const supportingBands = ref<{ id: number; name: string }[]>([])
 const errors = ref<Partial<Record<keyof ShowDetails, string>>>({})
+const submitting = ref(false)
+const submitError = ref('')
+const errorMessage = ref<HTMLElement | null>(null)
+const modalOpen = computed({
+  get: () => open.value,
+  set: (value: boolean) => {
+    if (!submitting.value) open.value = value
+  },
+})
 let nextBandId = 0
 
 // Closing keeps the draft in memory; a successful submission clears it.
 watch(open, () => {
   errors.value = {}
+  submitError.value = ''
 })
 
 async function addSupportingBand() {
@@ -44,15 +55,19 @@ async function removeSupportingBand(id: number) {
 }
 
 async function submit() {
+  if (submitting.value) return
+  submitError.value = ''
   const nextErrors: typeof errors.value = {}
   for (const field of ['headliner', 'venue', 'city', 'state'] as const) {
     if (!details[field].trim()) nextErrors[field] = 'This field is required.'
   }
-  try {
-    const url = new URL(details.flyerUrl.trim())
-    if (!['https:', 'http:'].includes(url.protocol)) throw new Error('Unsupported URL')
-  } catch {
-    nextErrors.flyerUrl = 'Enter a full image URL starting with https:// or http://.'
+  if (details.flyerUrl.trim()) {
+    try {
+      const url = new URL(details.flyerUrl.trim())
+      if (!['https:', 'http:'].includes(url.protocol)) throw new Error('Unsupported URL')
+    } catch {
+      nextErrors.flyerUrl = 'Enter a full image URL starting with https:// or http://.'
+    }
   }
   const parsedDate = new Date(`${details.date}T12:00:00`)
   if (
@@ -71,7 +86,7 @@ async function submit() {
     return
   }
 
-  emit('submit', {
+  const payload: ShowDetails = {
     headliner: details.headliner.trim(),
     supportingBands: supportingBands.value.map((band) => band.name.trim()).filter(Boolean),
     flyerUrl: details.flyerUrl.trim(),
@@ -79,25 +94,45 @@ async function submit() {
     venue: details.venue.trim(),
     city: details.city.trim(),
     state: details.state.trim(),
-  })
-  open.value = false
-  Object.assign(details, emptyDetails())
-  supportingBands.value = []
+  }
+  submitting.value = true
+  try {
+    const show = await createShow(payload)
+    emit('submit', show)
+    open.value = false
+    Object.assign(details, emptyDetails())
+    supportingBands.value = []
+  } catch (error) {
+    if (error instanceof ShowsApiError) {
+      errors.value = error.fieldErrors
+      submitError.value = error.message
+    } else {
+      submitError.value = 'Could not save your show. Please try again.'
+    }
+    await nextTick()
+    errorMessage.value?.focus()
+  } finally {
+    submitting.value = false
+  }
 }
 </script>
 
 <template>
-  <PixelModal v-model:open="open" title="Post a show" size="lg" close-label="Close post show modal">
+  <PixelModal v-model:open="modalOpen" title="Post a show" size="lg" close-label="Close post show modal">
     <template #description>Enter the show details. Fields marked * are required.</template>
     <form
       :id="formId"
       ref="form"
       data-post-show-form
+      :aria-busy="submitting"
       class="space-y-7"
       novalidate
       @submit.prevent="submit"
     >
-      <fieldset class="min-w-0 space-y-4">
+      <p v-if="submitError" ref="errorMessage" role="alert" tabindex="-1" class="text-sm text-retro-pink">
+        {{ submitError }}
+      </p>
+      <fieldset :disabled="submitting" class="min-w-0 space-y-4">
         <legend class="mb-4 font-pixel text-[10px] leading-5 text-retro-green">Lineup</legend>
         <PixelInput
           :id="`${formId}-headliner`"
@@ -155,10 +190,11 @@ async function submit() {
             </div>
           </div>
           <span class="sr-only" role="status">{{ supportingBands.length }} supporting bands.</span>
+          <p v-if="errors.supportingBands" class="mt-2 text-sm text-retro-pink">{{ errors.supportingBands }}</p>
         </div>
       </fieldset>
 
-      <fieldset class="min-w-0 space-y-4 border-t-2 border-retro-border pt-5">
+      <fieldset :disabled="submitting" class="min-w-0 space-y-4 border-t-2 border-retro-border pt-5">
         <legend class="pr-3 font-pixel text-[10px] leading-5 text-retro-green">
           Date and location
         </legend>
@@ -210,31 +246,32 @@ async function submit() {
         </div>
       </fieldset>
 
-      <fieldset class="min-w-0 border-t-2 border-retro-border pt-5">
+      <fieldset :disabled="submitting" class="min-w-0 border-t-2 border-retro-border pt-5">
         <legend class="pr-3 font-pixel text-[10px] leading-5 text-retro-green">Flyer</legend>
         <PixelInput
           :id="`${formId}-flyer`"
           v-model="details.flyerUrl"
           type="url"
           inputmode="url"
-          label="Flyer image URL *"
+          label="Flyer image URL (optional)"
           name="flyerUrl"
           placeholder="https://example.com/your-flyer.jpg"
-          hint="Use a direct link to an image, rather than a social media post."
+          hint="Leave blank if there is no flyer. Otherwise, use a direct image URL."
           tone="green"
           :error="errors.flyerUrl"
-          required
         />
       </fieldset>
     </form>
     <template #footer>
       <div class="flex w-full flex-wrap items-center justify-between gap-3">
-        <p class="font-mono text-[11px] text-retro-muted">Preview only. Nothing is published.</p>
+        <p class="font-mono text-[11px] text-retro-muted">Your show will be published when you submit.</p>
         <div class="flex gap-2">
-          <PixelButton type="button" tone="neutral" variant="ghost" @click="open = false"
+          <PixelButton type="button" tone="neutral" variant="ghost" :disabled="submitting" @click="modalOpen = false"
             >Cancel</PixelButton
           >
-          <PixelButton type="submit" :form="formId" tone="green">Post Show</PixelButton>
+          <PixelButton type="submit" :form="formId" tone="green" :loading="submitting">
+            {{ submitting ? 'Posting…' : 'Post Show' }}
+          </PixelButton>
         </div>
       </div>
     </template>
