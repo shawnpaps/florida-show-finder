@@ -6,6 +6,8 @@ The board loads published upcoming shows from PostgreSQL and submits the post-sh
 
 Flyer URLs are optional. Leave the field blank for a show without a flyer; its card still displays the lineup, date, location, and likes.
 
+Pxlkit tabs switch between **All Shows** (the default upcoming-show list) and **This Week**. The weekly view filters those shows to Monday through Sunday in `America/New_York`, matching the service's calendar timezone, and displays the date range. It refreshes the week when the window regains focus and once a minute while open. Both views share show and like updates without fetching again on tab changes. Tabs support arrow keys, Home, and End through Pxlkit.
+
 Show cards use Pxlkit's `PixelCard`, `PixelCardBody`, `PixelCardFooter`, badges, and buttons. Each card has the same flyer, details, and footer heights. Flyers can be opened at full size, while missing or failed images use an equally sized date fallback. Long titles use two lines with the full text available on hover. Long lineups start with three bands and expand inside a scrollable area without resizing the card. The grid uses one, two, or three equal-width columns according to viewport width and scrolls with the page.
 
 Dark mode is the default, independent of the OS preference. The header's Pxlkit “Light mode” switch uses `useDarkMode()` to save the choice in `localStorage` under `pxlkit:dark-mode`. A small bootstrap in `index.html` applies the saved palette before Vue mounts. Theme switching still works in memory when storage is blocked.
